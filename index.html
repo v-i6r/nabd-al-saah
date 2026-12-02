@@ -1,206 +1,976 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" class="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>منصة نبض السعة — Nabd Al-Sa'ah</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+            }
+          }
+        }
+      }
+    }
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Tajawal', sans-serif; background-color: #F8FAFC; color: #0F172A; }
+    body { font-family: 'Tajawal', sans-serif; transition: background-color 0.3s, color 0.3s; }
     .font-mono-num { font-family: 'JetBrains Mono', monospace; }
     .card-shadow { box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05); }
-    .card-hover:hover { transform: translateY(-3px); box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.08); }
+    .dark .card-shadow { box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.4); }
+    .card-hover:hover { transform: translateY(-3px); }
     .drawer-overlay { background: rgba(15, 23, 42, 0.4); backdrop-filter: blur(4px); }
   </style>
 </head>
-<body class="min-h-screen flex flex-col antialiased selection:bg-sky-500 selection:text-white">
+<body class="min-h-screen flex flex-col antialiased bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 selection:bg-sky-500 selection:text-white" onclick="handleGlobalClick(event)">
 
-  <!-- Drawer Overlay -->
+  <!-- Overlay -->
   <div id="drawerOverlay" onclick="toggleDrawer(false)" class="fixed inset-0 z-40 drawer-overlay hidden transition-opacity duration-300"></div>
 
-  <!-- Top Navigation Bar -->
-  <header class="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-slate-200">
+  <!-- Header -->
+  <header class="sticky top-0 z-50 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
       
-      <!-- Right Side (in RTL): Menu Button & Logo -->
+      <!-- Menu & Brand -->
       <div class="flex items-center gap-3">
-        <!-- Menu Button (Right Side for RTL) -->
-        <button onclick="toggleDrawer(true)" class="p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition border border-slate-200" title="القائمة الرئيسية">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        <button id="drawerToggleBtn" onclick="toggleDrawer(null, event)" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition border border-slate-200 dark:border-slate-700" title="القائمة">
+          <svg class="w-6 h-6 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
 
-        <!-- Brand Logo & Title -->
-        <div class="flex items-center gap-3 border-r border-slate-200 pr-3 rtl:border-r ltr:border-l rtl:pr-3 ltr:pl-3">
+        <div class="flex items-center gap-3 border-r dark:border-slate-800 pr-3 rtl:border-r ltr:border-l rtl:pr-3 ltr:pl-3 rtl:border-l-0 ltr:border-r-0">
           <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-700 to-sky-500 flex items-center justify-center text-white font-extrabold text-xl shadow-md">
             ن
           </div>
           <div>
-            <h1 class="text-base font-bold text-slate-900 tracking-tight leading-none">منصة نبض السعة</h1>
-            <span class="text-xs text-sky-600 font-medium">إبراء — شمال الشرقية</span>
+            <h1 data-i18n="appTitle" class="text-base font-bold text-slate-900 dark:text-white tracking-tight leading-none">منصة نبض السعة</h1>
+            <span data-i18n="appSubtitle" class="text-xs text-sky-600 dark:text-sky-400 font-medium">إبراء — شمال الشرقية</span>
           </div>
         </div>
       </div>
 
-      <!-- Left Side (in RTL): Action & Add Button -->
+      <!-- Actions -->
       <div class="flex items-center gap-2">
-        <button onclick="openModal()" class="flex items-center gap-2 bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-bold px-3.5 py-2 rounded-lg border border-sky-200 transition">
+        <!-- Dark Mode Toggle -->
+        <button onclick="toggleDarkMode()" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition" title="الوضع الليلي">
+          <svg id="sunIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          <svg id="moonIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+        </button>
+
+        <!-- Lang Switcher -->
+        <button onclick="toggleLanguage()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/></svg>
+          <span id="langLabel">English</span>
+        </button>
+
+        <button onclick="openModal()" class="flex items-center gap-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition shadow-sm">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-          إضافة مؤسسة
+          <span data-i18n="addBtn">+ إضافة مؤسسة</span>
         </button>
       </div>
     </div>
   </header>
 
-  <!-- Side Drawer Menu (Appears under Header from RIGHT in RTL / LEFT in LTR) -->
-  <aside id="sideDrawer" class="fixed top-16 rtl:right-0 ltr:left-0 z-40 w-80 h-[calc(100vh-4rem)] bg-white shadow-2xl transform rtl:translate-x-full ltr:-translate-x-full transition-transform duration-300 ease-in-out border-b rtl:border-l ltr:border-r border-slate-200 flex flex-col justify-between">
+  <!-- Side Drawer -->
+  <aside id="sideDrawer" onclick="event.stopPropagation()" class="fixed top-16 rtl:right-0 ltr:left-0 z-50 w-80 h-[calc(100vh-4rem)] bg-white dark:bg-slate-900 shadow-2xl transform rtl:translate-x-full ltr:-translate-x-full transition-transform duration-300 ease-in-out border-b rtl:border-l ltr:border-r border-slate-200 dark:border-slate-800 flex flex-col justify-between">
     <div class="p-6">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-6">
+      <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4 mb-6">
         <div class="flex items-center gap-2">
           <span class="w-2 h-2 rounded-full bg-sky-600"></span>
-          <span class="font-bold text-slate-800 text-sm">القائمة الرئيسية والتصفح</span>
+          <span data-i18n="menuTitle" class="font-bold text-slate-800 dark:text-slate-200 text-sm">القائمة الرئيسية</span>
         </div>
-        <button onclick="toggleDrawer(false)" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-        </button>
       </div>
 
       <nav class="space-y-2">
-        <button onclick="showSection('organizations'); toggleDrawer(false)" class="w-full flex items-center justify-between px-4 py-3 text-sm font-medium rounded-xl text-sky-700 bg-sky-50 transition">
+        <button onclick="showSection('organizations'); toggleDrawer(false)" class="w-full flex items-center justify-between px-4 py-3 text-sm font-medium rounded-xl text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/50 transition">
           <span class="flex items-center gap-3">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
-            دليل الخانات والمشاريع
+            <span data-i18n="navDirectory">دليل المؤسسات والمشاريع</span>
           </span>
-          <span id="orgCountBadge" class="font-mono-num text-xs bg-sky-200 text-sky-800 px-2 py-0.5 rounded-full font-bold">0</span>
+          <span id="orgCountBadge" class="font-mono-num text-xs bg-sky-200 dark:bg-sky-800 text-sky-900 dark:text-sky-100 px-2 py-0.5 rounded-full font-bold">0</span>
         </button>
 
-        <button onclick="openModal(); toggleDrawer(false)" class="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl text-slate-700 hover:bg-slate-50 transition">
+        <button onclick="openModal(); toggleDrawer(false)" class="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
           <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-          إضافة مؤسسة جديدة
+          <span data-i18n="navAdd">إضافة مؤسسة جديدة</span>
         </button>
 
-        <button onclick="showSection('faq'); toggleDrawer(false)" class="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl text-slate-700 hover:bg-slate-50 transition">
+        <button onclick="showSection('faq'); toggleDrawer(false)" class="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
           <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-          الأسئلة الشائعة والمراجع الرسمية
+          <span data-i18n="navFaq">الأسئلة الشائعة</span>
+        </button>
+
+        <button onclick="showSection('sources'); toggleDrawer(false)" class="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+          <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          <span data-i18n="navSources">المراجع والمصادر الرسمية</span>
+        </button>
+
+        <button onclick="resetDefaults()" class="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/30 transition mt-4 border border-dashed border-amber-200 dark:border-amber-800">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          <span data-i18n="resetBtn">إعادة ضبط البيانات التلقائية</span>
         </button>
       </nav>
     </div>
 
-    <div class="p-6 border-t border-slate-100 bg-slate-50">
-      <div class="text-xs text-slate-500 space-y-1">
-        <p class="font-bold text-slate-700">مركز المستقبل للذكاء الاصطناعي</p>
-        <p>جامعة التقنية والعلوم التطبيقية — إبراء</p>
+    <div class="p-6 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
+      <div class="text-xs text-slate-500 dark:text-slate-400 space-y-1">
+        <p data-i18n="centerName" class="font-bold text-slate-700 dark:text-slate-300">مركز المستقبل للذكاء الاصطناعي</p>
       </div>
     </div>
   </aside>
 
-  <!-- Main Content Container -->
+  <!-- Main Content -->
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
 
     <!-- View 1: Organizations Grid -->
     <section id="organizationsView" class="space-y-6">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
         <div>
-          <h2 class="text-2xl font-bold text-slate-900">خانات المؤسسات والمشاريع</h2>
-          <p class="text-sm text-slate-500 mt-1">اضغط على أي خانة لاستعراض تفاصيل التنبؤ، خفض التكاليف، وإدارة التقييم.</p>
+          <h2 data-i18n="gridTitle" class="text-2xl font-bold text-slate-900 dark:text-white">دليل المؤسسات والمشاريع</h2>
+          <p data-i18n="gridSub" class="text-sm text-slate-500 dark:text-slate-400 mt-1">اضغط على أي مؤسسة لاستعراض تفاصيل التنبؤ، خفض التكاليف، وإدارة التقييم.</p>
         </div>
         
         <div class="flex items-center gap-3">
-          <select id="sectorFilter" onchange="renderGrid()" class="bg-white border border-slate-200 text-slate-700 text-sm rounded-xl px-3 py-2 focus:ring-2 focus:ring-sky-500 focus:outline-none">
-            <option value="ALL">جميع القطاعات</option>
-            <option value="معدات ومقاولات">معدات ومقاولات</option>
-            <option value="مخازن ولوجستيات">مخازن ولوجستيات</option>
-            <option value="ورش وتصنيع">ورش وتصنيع</option>
-            <option value="خدمات ومكاتب">خدمات ومكاتب</option>
+          <select id="sectorFilter" onchange="renderGrid()" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 text-sm rounded-xl px-3 py-2 focus:ring-2 focus:ring-sky-500 focus:outline-none">
+            <option value="ALL" data-i18n="filterAll">جميع القطاعات</option>
+            <option value="EQUIPMENT" data-i18n="sec1">معدات ومقاولات</option>
+            <option value="LOGISTICS" data-i18n="sec2">مخازن ولوجستيات</option>
+            <option value="MANUFACTURING" data-i18n="sec3">ورش وتصنيع</option>
+            <option value="SERVICES" data-i18n="sec4">خدمات ومكاتب</option>
           </select>
-          <button onclick="openModal()" class="bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm px-4 py-2 rounded-xl transition shadow-sm">
-            + إضافة
-          </button>
         </div>
       </div>
 
-      <!-- Grid Cards -->
       <div id="cardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
     </section>
 
-    <!-- View 2: Organization Details -->
+    <!-- View 2: Details -->
     <section id="detailsView" class="hidden space-y-6">
-      <div class="flex items-center justify-between border-b border-slate-200 pb-4">
-        <button onclick="showSection('organizations')" class="inline-flex items-center gap-2 text-sm font-bold text-sky-700 hover:text-sky-900 transition">
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
+        <button onclick="showSection('organizations')" class="inline-flex items-center gap-2 text-sm font-bold text-sky-700 dark:text-sky-400 hover:text-sky-900 transition">
           <svg class="w-4 h-4 transform rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
-          العودة إلى دليل الخانات
+          <span data-i18n="backBtn">العودة إلى الدليل الرئيسي</span>
         </button>
-        <button onclick="deleteCurrentOrg()" class="text-xs font-semibold text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 rounded-lg border border-rose-200 transition">
-          حذف المؤسسة
+        <button onclick="deleteCurrentOrg()" class="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:text-rose-800 bg-rose-50 dark:bg-rose-950/40 px-3 py-1.5 rounded-lg border border-rose-200 dark:border-rose-900 transition">
+          <span data-i18n="deleteBtn">حذف المؤسسة</span>
         </button>
       </div>
 
-      <!-- Org Header Card -->
-      <div class="bg-white rounded-2xl p-6 border border-slate-200 card-shadow flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 card-shadow flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
           <div class="flex items-center gap-3">
-            <h2 id="detName" class="text-2xl font-extrabold text-slate-900">...</h2>
-            <span id="detSector" class="bg-sky-100 text-sky-800 text-xs font-bold px-3 py-1 rounded-full">...</span>
+            <h2 id="detName" class="text-2xl font-extrabold text-slate-900 dark:text-white">...</h2>
+            <span id="detSector" class="bg-sky-100 dark:bg-sky-900/60 text-sky-800 dark:text-sky-200 text-xs font-bold px-3 py-1 rounded-full">...</span>
           </div>
-          <p id="detDesc" class="text-slate-500 text-sm mt-2">...</p>
+          <p id="detDesc" class="text-slate-500 dark:text-slate-400 text-sm mt-2">...</p>
         </div>
 
-        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col items-start gap-1">
-          <span class="text-xs font-bold text-slate-500">تقييم الكفاءة والالتزام</span>
-          <div class="flex items-center gap-2 mt-1">
-            <select id="detRatingSelect" onchange="updateOrgRating(this.value)" class="bg-white border border-slate-300 rounded-lg text-sm font-bold px-2 py-1 text-amber-600 focus:outline-none">
-              <option value="5">★★★★★ (5/5)</option>
-              <option value="4">★★★★☆ (4/5)</option>
-              <option value="3">★★★☆☆ (3/5)</option>
-              <option value="2">★★☆☆☆ (2/5)</option>
-              <option value="1">★☆☆☆☆ (1/5)</option>
-            </select>
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <button onclick="generateAIAnalysis()" class="flex items-center justify-center gap-2 bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-700 hover:to-indigo-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-md transition">
+            <svg class="w-4 h-4 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            <span data-i18n="aiAnalyzeBtn">تحليل التكاليف بالذكاء الاصطناعي</span>
+          </button>
+
+          <div class="bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col items-start gap-1">
+            <span data-i18n="ratingLabel" class="text-xs font-bold text-slate-500 dark:text-slate-400">تقييم الكفاءة والالتزام</span>
+            <div class="flex items-center gap-2 mt-0.5">
+              <select id="detRatingSelect" onchange="updateOrgRating(this.value)" class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm font-bold px-2 py-1 text-amber-500 focus:outline-none">
+                <option value="5">★★★★★ (5/5)</option>
+                <option value="4">★★★★☆ (4/5)</option>
+                <option value="3">★★★☆☆ (3/5)</option>
+                <option value="2">★★☆☆☆ (2/5)</option>
+                <option value="1">★☆☆☆☆ (1/5)</option>
+              </select>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- Detail KPI Cards -->
+      <!-- AI Insights Result Box (Hidden by default) -->
+      <div id="aiInsightsBox" class="hidden bg-gradient-to-r from-sky-900/10 via-indigo-900/10 to-slate-900/10 dark:from-sky-950/40 dark:to-slate-900/40 p-5 rounded-2xl border border-sky-200 dark:border-sky-800/50 space-y-2">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2 text-sky-700 dark:text-sky-300 font-bold text-sm">
+            <svg class="w-5 h-5 text-sky-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+            <span data-i18n="aiInsightsTitle">توصيات الذكاء الاصطناعي لتقليل التكاليف (OpEx AI Optimizer)</span>
+          </div>
+          <button onclick="document.getElementById('aiInsightsBox').classList.add('hidden')" class="text-xs text-slate-400 hover:text-slate-600">✕</button>
+        </div>
+        <p id="aiInsightsContent" class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed font-medium">...</p>
+      </div>
+
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div class="bg-white p-5 rounded-2xl border border-slate-200 card-shadow">
-          <span class="text-xs font-bold text-slate-400">السعة التشغيلية اليومية</span>
-          <div id="detCapacity" class="font-mono-num text-2xl font-black text-slate-900 mt-2">0 وحدة</div>
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 card-shadow">
+          <span data-i18n="kpiCap" class="text-xs font-bold text-slate-400">السعة التشغيلية اليومية</span>
+          <div id="detCapacity" class="font-mono-num text-2xl font-black text-slate-900 dark:text-white mt-2">0</div>
         </div>
-        <div class="bg-white p-5 rounded-2xl border border-slate-200 card-shadow">
-          <span class="text-xs font-bold text-slate-400">السعة الخاملة الحالية</span>
-          <div id="detIdle" class="font-mono-num text-2xl font-black text-sky-600 mt-2">0%</div>
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 card-shadow">
+          <span data-i18n="kpiIdle" class="text-xs font-bold text-slate-400">السعة الخاملة الحالية</span>
+          <div id="detIdle" class="font-mono-num text-2xl font-black text-sky-600 dark:text-sky-400 mt-2">0%</div>
         </div>
-        <div class="bg-white p-5 rounded-2xl border border-slate-200 card-shadow">
-          <span class="text-xs font-bold text-slate-400">وفر التكاليف التقديري</span>
-          <div id="detSavings" class="font-mono-num text-2xl font-black text-emerald-600 mt-2">0 ر.ع</div>
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 card-shadow">
+          <span data-i18n="kpiSavings" class="text-xs font-bold text-slate-400">الوفر التقديري</span>
+          <div id="detSavings" class="font-mono-num text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-2">0</div>
         </div>
       </div>
 
-      <!-- Chart Section -->
-      <div class="bg-white rounded-2xl p-6 border border-slate-200 card-shadow">
-        <h3 class="text-base font-bold text-slate-900 mb-4">التنبؤ التراكمي بالسعة والطلب (14 يوم مستقبلي)</h3>
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 card-shadow">
+        <h3 data-i18n="chartTitle" class="text-base font-bold text-slate-900 dark:text-white mb-4">التنبؤ التراكمي بالسعة والطلب (14 يوم مستقبلي)</h3>
         <div class="h-64">
           <canvas id="detChart"></canvas>
         </div>
       </div>
     </section>
 
-    <!-- View 3: FAQ & Frameworks -->
+    <!-- View 3: FAQ -->
     <section id="faqView" class="hidden space-y-6">
-      <div class="border-b border-slate-200 pb-4">
-        <h2 class="text-2xl font-bold text-slate-900">الأسئلة الشائعة والمراجع الوطنية الرسمية</h2>
-        <p class="text-sm text-slate-500 mt-1">المرجعيات الاقتصادية والتنفيذية المستندة لغرفة التجارة والمؤسسات الرسمية في سلطنة عُمان.</p>
+      <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
+        <h2 data-i18n="faqMainTitle" class="text-2xl font-bold text-slate-900 dark:text-white">الأسئلة الشائعة</h2>
+        <p data-i18n="faqMainSub" class="text-sm text-slate-500 dark:text-slate-400 mt-1">توضيح آلية عمل المنصة واستغلال السعات التشغيلية في المحافظة.</p>
       </div>
 
       <div class="space-y-4 max-w-4xl">
-        <div class="bg-white rounded-2xl p-6 border border-slate-200 card-shadow">
-          <h3 class="font-bold text-slate-900 text-lg mb-2">كيف يتوافق المشروع مع رؤية عُمان 2040 والبرنامج الوطني للاقتصاد الرقمي؟</h3>
-          <p class="text-sm text-slate-600 leading-relaxed">
-            يعمل نظام «نبض السعة» كأداة لرفع كفاءة الإنفاق التشغيلي وتفعيل التكنولوجيا المتقدمة في المحافظات، من خلال تحويل "الأصول والسعات غير المستغلة" إلى قيمة اقتصادية مضافة دون الحاجة لاستثمارات رأسمالية جديدة.
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 card-shadow">
+          <h3 data-i18n="faqQ1" class="font-bold text-slate-900 dark:text-white text-lg mb-2">كيف يتوافق المشروع مع رؤية عُمان 2040 والبرنامج الوطني للاقتصاد الرقمي؟</h3>
+          <p data-i18n="faqA1" class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+            يعمل نظام «نبض السعة» كأداة لرفع كفاءة الإنفاق التشغيلي وتفعيل التكنولوجيا المتقدمة في المحافظات، من خلال تحويل الأصول والسعات غير المستغلة إلى قيمة اقتصادية مضافة دون الحاجة لاستثمارات رأسمالية جديدة.
           </p>
         </div>
 
-        <div class="bg-white rounded-2xl p-6 border border-slate-200 card-shadow">
-          <h3 class="font-bold text-slate-900 text-lg mb-2">ما هو دور غرفة تجارة وصناعة عُمان ومبادرات استدامة؟</h3>
-          <p class="text-sm text-slate-600 leading-relaxed">
-            تو
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 card-shadow">
+          <h3 data-i18n="faqQ2" class="font-bold text-slate-900 dark:text-white text-lg mb-2">ما هو دور غرفة تجارة وصناعة عُمان ومبادرات استدامة؟</h3>
+          <p data-i18n="faqA2" class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+            توفر المنصة بيئة تكاملية للمؤسسات الصغيرة والمتوسطة المعتمدة لدى الغرفة لتشارك المعدات، مساحات التخزين، والطاقات التشغيلية خلال فترات الركود أو الذروة، مما يقلل المخاطر المالية على الشركات الناشئة بمحافظة شمال الشرقية.
+          </p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 card-shadow">
+          <h3 data-i18n="faqQ3" class="font-bold text-slate-900 dark:text-white text-lg mb-2">ما هي القابلية للتطبيق في مركز المستقبل للذكاء الاصطناعي (إبراء)؟</h3>
+          <p data-i18n="faqA3" class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+            تم بناء الخوارزمية لتكون خفيفة وقابلة للتكامل الفوري عبر واجهات برمجية بسيطة، مما يسمح بحضانتها واختبارها ميدانياً على مشاريع قطاعية في ولايات المحافظة بسهولة.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- View 4: Sources -->
+    <section id="sourcesView" class="hidden space-y-6">
+      <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
+        <h2 data-i18n="sourcesTitle" class="text-2xl font-bold text-slate-900 dark:text-white">المراجع والمصادر الرسمية</h2>
+        <p data-i18n="sourcesSub" class="text-sm text-slate-500 dark:text-slate-400 mt-1">الأطر الوطنية والاستراتيجية التي يرتكز عليها نموذج عمل المنصة.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 card-shadow flex gap-4 items-start">
+          <div class="w-10 h-10 rounded-xl bg-sky-100 dark:bg-sky-950 text-sky-600 dark:text-sky-400 flex items-center justify-center font-bold shrink-0">1</div>
+          <div>
+            <h3 data-i18n="src1Title" class="font-bold text-slate-900 dark:text-white mb-1">رؤية عُمان 2040 — محور التنويع الاقتصادي</h3>
+            <p data-i18n="src1Desc" class="text-xs text-slate-500 dark:text-slate-400">الاستناد إلى مستهدفات تمكين المحافظات ورفع كفاءة استغلال الأصول المحلية وتخفيض الهدر التشغيلي.</p>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 card-shadow flex gap-4 items-start">
+          <div class="w-10 h-10 rounded-xl bg-sky-100 dark:bg-sky-950 text-sky-600 dark:text-sky-400 flex items-center justify-center font-bold shrink-0">2</div>
+          <div>
+            <h3 data-i18n="src2Title" class="font-bold text-slate-900 dark:text-white mb-1">غرفة تجارة وصناعة عُمان — برنامج استدامة</h3>
+            <p data-i18n="src2Desc" class="text-xs text-slate-500 dark:text-slate-400">دعم نموذج مشاركة الموارد والتقنيات بين الشركات الصغرى والكبرى لتحقيق الاستقرار المالي للمؤسسات الناشئة.</p>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 card-shadow flex gap-4 items-start">
+          <div class="w-10 h-10 rounded-xl bg-sky-100 dark:bg-sky-950 text-sky-600 dark:text-sky-400 flex items-center justify-center font-bold shrink-0">3</div>
+          <div>
+            <h3 data-i18n="src3Title" class="font-bold text-slate-900 dark:text-white mb-1">البرنامج الوطني للاقتصاد الرقمي</h3>
+            <p data-i18n="src3Desc" class="text-xs text-slate-500 dark:text-slate-400">تطبيق حلول التنبؤ الذكي وتحليل البيانات الضخمة لتوجيه الخدمات التشغيلية حسب احتياج المحافظات.</p>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 card-shadow flex gap-4 items-start">
+          <div class="w-10 h-10 rounded-xl bg-sky-100 dark:bg-sky-950 text-sky-600 dark:text-sky-400 flex items-center justify-center font-bold shrink-0">4</div>
+          <div>
+            <h3 data-i18n="src4Title" class="font-bold text-slate-900 dark:text-white mb-1">مركز المستقبل للذكاء الاصطناعي — إبراء</h3>
+            <p data-i18n="src4Desc" class="text-xs text-slate-500 dark:text-slate-400">الإطار التنفيذي لاحتضان الخوارزميات وتطبيق المحاكاة على المشاريع المحلية بمحافظة شمال الشرقية.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal: Easy Add -->
+  <div id="addModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm hidden" onclick="if(event.target === this) closeModal()">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 w-full max-w-md border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+        <div>
+          <h3 data-i18n="modalTitle" class="font-bold text-slate-900 dark:text-white text-lg">إضافة مؤسسة جديدة</h3>
+          <p data-i18n="modalSub" class="text-xs text-slate-400 mt-0.5">أدخل بيانات مؤسستك وسعتها المتاحة بسهولة</p>
+        </div>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xl font-bold">✕</button>
+      </div>
+
+      <form id="addForm" onsubmit="handleAddOrg(event)" class="space-y-4">
+        <div>
+          <label data-i18n="mLabelName" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">اسم المؤسسة / المشروع</label>
+          <input type="text" id="inputName" required placeholder="اسم المؤسسة..." class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none dark:text-white">
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label data-i18n="mLabelSector" class="block text-xs font-bold text-slate-700 dark:text-slate-300">القطاع التشغيلي</label>
+          </div>
+          <select id="inputSector" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none dark:text-white">
+            <option value="EQUIPMENT" data-i18n="sec1">معدات ومقاولات</option>
+            <option value="LOGISTICS" data-i18n="sec2">مخازن ولوجستيات</option>
+            <option value="MANUFACTURING" data-i18n="sec3">ورش وتصنيع</option>
+            <option value="SERVICES" data-i18n="sec4">خدمات ومكاتب</option>
+          </select>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label data-i18n="mLabelDesc" class="block text-xs font-bold text-slate-700 dark:text-slate-300">وصف مختصر للمعدات/السعة المتاحة</label>
+            <!-- AI Generator Button -->
+            <button type="button" onclick="generateAIDesc()" class="text-[11px] text-sky-600 dark:text-sky-400 hover:text-sky-800 font-bold flex items-center gap-1 bg-sky-50 dark:bg-sky-950/60 px-2 py-0.5 rounded-lg border border-sky-200 dark:border-sky-800">
+              <svg class="w-3 h-3 text-sky-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+              <span data-i18n="aiGenBtn">توليد بالذكاء الاصطناعي ✨</span>
+            </button>
+          </div>
+          <textarea id="inputDesc" rows="2" placeholder="تفاصيل الأصول..." class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none dark:text-white"></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label data-i18n="mLabelCap" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">السعة اليومية (وحدة)</label>
+            <input type="number" id="inputCapacity" required min="10" max="2000" value="150" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-mono-num focus:ring-2 focus:ring-sky-500 focus:outline-none dark:text-white">
+          </div>
+          <div>
+            <label data-i18n="mLabelRating" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">التقييم الأولي</label>
+            <select id="inputRating" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-bold text-amber-500 focus:outline-none">
+              <option value="5">★★★★★ (5)</option>
+              <option value="4">★★★★☆ (4)</option>
+              <option value="3">★★★☆☆ (3)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal()" data-i18n="mCancel" class="px-4 py-2.5 text-sm font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl">إلغاء</button>
+          <button type="submit" data-i18n="mSave" class="px-5 py-2.5 text-sm font-bold bg-sky-600 hover:bg-sky-700 text-white rounded-xl shadow-md transition">حفظ وإضافة</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- AI Assistant Chat Floating Widget -->
+  <div class="fixed bottom-5 ltr:right-5 rtl:left-5 z-40">
+    <button onclick="toggleAIChat()" class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-sky-700 to-indigo-600 text-white shadow-xl hover:scale-105 transition flex items-center justify-center relative p-3">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+      <span class="absolute -top-1 -right-1 w-3 h-3 bg-emerald-500 rounded-full border-2 border-white dark:border-slate-900"></span>
+    </button>
+
+    <!-- AI Chat Dialog -->
+    <div id="aiChatBox" class="hidden absolute bottom-16 ltr:right-0 rtl:left-0 w-80 sm:w-96 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col h-[420px] overflow-hidden">
+      <div class="p-4 bg-gradient-to-r from-sky-700 to-indigo-600 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center font-bold text-xs">AI</div>
+          <div>
+            <h4 data-i18n="aiWidgetHeader" class="text-xs font-bold">مساعد نبض السعة الذكي</h4>
+            <span class="text-[10px] text-sky-100">مستشار خفض التكاليف والموارد</span>
+          </div>
+        </div>
+        <button onclick="toggleAIChat()" class="text-white/80 hover:text-white font-bold">✕</button>
+      </div>
+
+      <!-- Suggested Quick Questions -->
+      <div class="bg-sky-50/50 dark:bg-slate-950/40 p-2 border-b border-slate-100 dark:border-slate-800 flex gap-1.5 overflow-x-auto text-[11px] whitespace-nowrap">
+        <button onclick="askPresetQuestion('q1')" class="bg-white dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sky-700 dark:text-sky-300 px-2.5 py-1 rounded-lg font-medium hover:bg-sky-50 transition">💡 كيف أضيف مؤسستي؟</button>
+        <button onclick="askPresetQuestion('q2')" class="bg-white dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sky-700 dark:text-sky-300 px-2.5 py-1 rounded-lg font-medium hover:bg-sky-50 transition">🏛️ المرجعية الوطنية</button>
+        <button onclick="askPresetQuestion('q3')" class="bg-white dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-sky-700 dark:text-sky-300 px-2.5 py-1 rounded-lg font-medium hover:bg-sky-50 transition">📉 آلية توفير التكاليف</button>
+      </div>
+
+      <div id="aiChatMessages" class="flex-1 p-4 overflow-y-auto space-y-3 text-xs">
+        <div class="bg-sky-50 dark:bg-sky-950/60 p-3 rounded-xl border border-sky-100 dark:border-sky-900/50 text-slate-700 dark:text-slate-300 leading-relaxed">
+          <p data-i18n="aiGreeting">أهلاً بك! أنا خبير الذكاء الاصطناعي لمنصة نبض السعة. أستند إلى معايير رؤية عُمان 2040 ومبادرات غرفة تجارة وصناعة عُمان لمساعدتك في استغلال أصولك وتقليل التكاليف التشغيلية.</p>
+        </div>
+      </div>
+
+      <div class="p-3 border-t border-slate-100 dark:border-slate-800 flex gap-2">
+        <input type="text" id="aiChatInput" onkeypress="if(event.key==='Enter') sendAIMessage()" placeholder="اسأل الخبير الذكي..." class="flex-1 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none dark:text-white">
+        <button onclick="sendAIMessage()" class="bg-sky-600 hover:bg-sky-700 text-white px-3 py-2 rounded-xl text-xs font-bold">
+          <svg class="w-4 h-4 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Sector Maps
+    const sectorsMap = {
+      EQUIPMENT: { ar: "معدات ومقاولات", en: "Equipment & Contracting" },
+      LOGISTICS: { ar: "مخازن ولوجستيات", en: "Warehousing & Logistics" },
+      MANUFACTURING: { ar: "ورش وتصنيع", en: "Workshops & Manufacturing" },
+      SERVICES: { ar: "خدمات ومكاتب", en: "Services & Offices" }
+    };
+
+    const defaultOrganizations = [
+      {
+        id: 1,
+        sectorKey: "EQUIPMENT",
+        name: { ar: "شركة النفع للمعدات الثقيلة", en: "Al-Nafaa Heavy Equipment Co." },
+        desc: { ar: "تأجير شافطات وحفارات حديثة مع طاقة خاملة يسهل مشاركتها.", en: "Rental of modern excavators & loaders with shared idle capacity." },
+        capacity: 250, idle: 35, savings: 4800, rating: 5
+      },
+      {
+        id: 2,
+        sectorKey: "LOGISTICS",
+        name: { ar: "مخازن إبراء اللوجستية", en: "Ibra Logistics & Warehousing" },
+        desc: { ar: "مساحات تخزين مبردة وعادية مغلقة قابلة للاستغلال المؤقت.", en: "Cold and dry storage space available for flexible short-term leases." },
+        capacity: 500, idle: 42, savings: 7200, rating: 4
+      },
+      {
+        id: 3,
+        sectorKey: "MANUFACTURING",
+        name: { ar: "مركز التصنيع والابتكار", en: "Manufacturing & Innovation Hub" },
+        desc: { ar: "معدات قص وتقطيع ومخارط CNC ذات سعة تشغيل متبقية.", en: "CNC cutting tools and lathes with available daily machine hours." },
+        capacity: 180, idle: 28, savings: 3100, rating: 5
+      },
+      {
+        id: 4,
+        sectorKey: "MANUFACTURING",
+        name: { ar: "ورشة الشرقية الحديثة", en: "Modern Sharqiyah Workshop" },
+        desc: { ar: "أدوات ومعدات لحام وتثبيت معادن متوسطة.", en: "Welding tools and medium metal fabrication capacity." },
+        capacity: 140, idle: 30, savings: 2400, rating: 4
+      },
+      {
+        id: 5,
+        sectorKey: "SERVICES",
+        name: { ar: "مكاتب العمل المشترك — إبراء", en: "Ibra Co-working Offices" },
+        desc: { ar: "مساحات مكتبية وقاعات اجتماعات مزودة بأجهزة عرض وإنترنت.", en: "Shared office spaces and meeting rooms with high-speed web." },
+        capacity: 90, idle: 20, savings: 1500, rating: 5
+      }
+    ];
+
+    const i18n = {
+      ar: {
+        appTitle: "منصة نبض السعة",
+        appSubtitle: "إبراء — شمال الشرقية",
+        addBtn: "+ إضافة مؤسسة",
+        menuTitle: "القائمة الرئيسية",
+        navDirectory: "دليل المؤسسات والمشاريع",
+        navAdd: "إضافة مؤسسة جديدة",
+        navFaq: "الأسئلة الشائعة",
+        navSources: "المراجع والمصادر الرسمية",
+        resetBtn: "إعادة ضبط البيانات التلقائية",
+        centerName: "مركز المستقبل للذكاء الاصطناعي",
+        gridTitle: "دليل المؤسسات والمشاريع",
+        gridSub: "اضغط على أي مؤسسة لاستعراض تفاصيل التنبؤ، خفض التكاليف، وإدارة التقييم.",
+        filterAll: "جميع القطاعات",
+        sec1: "معدات ومقاولات", sec2: "مخازن ولوجستيات", sec3: "ورش وتصنيع", sec4: "خدمات ومكاتب",
+        backBtn: "العودة إلى الدليل الرئيسي",
+        deleteBtn: "حذف المؤسسة",
+        ratingLabel: "تقييم الكفاءة والالتزام",
+        kpiCap: "السعة التشغيلية اليومية",
+        kpiIdle: "السعة الخاملة الحالية",
+        kpiSavings: "الوفر التقديري",
+        chartTitle: "التنبؤ التراكمي بالسعة والطلب (14 يوم مستقبلي)",
+        faqMainTitle: "الأسئلة الشائعة",
+        faqMainSub: "توضيح آلية عمل المنصة واستغلال السعات التشغيلية في المحافظة.",
+        sourcesTitle: "المراجع والمصادر الرسمية",
+        sourcesSub: "الأطر الوطنية والاستراتيجية التي يرتكز عليها نموذج عمل المنصة.",
+        aiAnalyzeBtn: "تحليل التكاليف بالذكاء الاصطناعي",
+        aiInsightsTitle: "توصيات الذكاء الاصطناعي لتقليل التكاليف (OpEx AI Optimizer)",
+        aiGenBtn: "توليد بالذكاء الاصطناعي ✨",
+        aiWidgetHeader: "مساعد نبض السعة الذكي",
+        aiGreeting: "أهلاً بك! أنا مساعد الذكاء الاصطناعي لمنصة نبض السعة. كيف يمكنني مساعدتك اليوم في إدارة أو مشاركة سعة مؤسستك؟",
+        src1Title: "رؤية عُمان 2040 — محور التنويع الاقتصادي",
+        src1Desc: "الاستناد إلى مستهدفات تمكين المحافظات ورفع كفاءة استغلال الأصول المحلية وتخفيض الهدر التشغيلي.",
+        src2Title: "غرفة تجارة وصناعة عُمان — برنامج استدامة",
+        src2Desc: "دعم نموذج مشاركة الموارد والتقنيات بين الشركات الصغرى والكبرى لتحقيق الاستقرار المالي للمؤسسات الناشئة.",
+        src3Title: "البرنامج الوطني للاقتصاد الرقمي",
+        src3Desc: "تطبيق حلول التنبؤ الذكي وتحليل البيانات الضخمة لتوجيه الخدمات التشغيلية حسب احتياج المحافظات.",
+        src4Title: "مركز المستقبل للذكاء الاصطناعي — إبراء",
+        src4Desc: "الإطار التنفيذي لاحتضان الخوارزميات وتطبيق المحاكاة على المشاريع المحلية بمحافظة شمال الشرقية.",
+        modalTitle: "إضافة مؤسسة جديدة",
+        modalSub: "أدخل بيانات مؤسستك وسعتها المتاحة بسهولة",
+        mLabelName: "اسم المؤسسة / المشروع",
+        mLabelSector: "القطاع التشغيلي",
+        mLabelCap: "السعة اليومية (وحدة)",
+        mLabelRating: "التقييم الأولي",
+        mLabelDesc: "وصف مختصر للمعدات/السعة المتاحة",
+        mCancel: "إلغاء", mSave: "حفظ وإضافة",
+        unitDaily: "وحدة/يوم", unitOMR: "ر.ع"
+      },
+      en: {
+        appTitle: "Nabd Al-Sa'ah Platform",
+        appSubtitle: "Ibra — North Sharqiyah",
+        addBtn: "+ Add Entity",
+        menuTitle: "Main Menu",
+        navDirectory: "Entities Directory",
+        navAdd: "Add New Organization",
+        navFaq: "FAQ",
+        navSources: "Official References & Sources",
+        resetBtn: "Reset Default Data",
+        centerName: "Future AI Center",
+        gridTitle: "Entities & Projects Directory",
+        gridSub: "Click any organization to view forecasting details, cost reduction, and rating.",
+        filterAll: "All Sectors",
+        sec1: "Equipment & Contracting", sec2: "Warehousing & Logistics", sec3: "Workshops & Manufacturing", sec4: "Services & Offices",
+        backBtn: "Back to Directory",
+        deleteBtn: "Delete Organization",
+        ratingLabel: "Efficiency & Compliance Rating",
+        kpiCap: "Daily Operational Capacity",
+        kpiIdle: "Current Idle Capacity",
+        kpiSavings: "Est. Cost Savings",
+        chartTitle: "Capacity & Demand Forecast (14 Days)",
+        faqMainTitle: "Frequently Asked Questions",
+        faqMainSub: "Explanation of platform operation and capacity utilization.",
+        sourcesTitle: "Official References & Data Sources",
+        sourcesSub: "National frameworks and strategic foundations supporting the platform.",
+        aiAnalyzeBtn: "AI Cost Optimization",
+        aiInsightsTitle: "AI Cost Reduction Recommendations (OpEx AI Optimizer)",
+        aiGenBtn: "Generate with AI ✨",
+        aiWidgetHeader: "Nabd Al-Sa'ah Smart Assistant",
+        aiGreeting: "Welcome! I am your AI assistant for Nabd Al-Sa'ah. How can I assist you with operational capacity sharing today?",
+        src1Title: "Oman Vision 2040 — Economic Diversification",
+        src1Desc: "Targeting regional empowerment, asset optimization, and reduction of operational wastage.",
+        src2Title: "Oman Chamber of Commerce & Industry (OCCI)",
+        src2Desc: "Supporting resource-sharing models between SMEs and larger corporates for financial stability.",
+        src3Title: "National Digital Economy Program",
+        src3Desc: "Deploying predictive analytics and big data to align regional supply with demand.",
+        src4Title: "Future AI Center — Ibra",
+        src4Desc: "Incubation framework for testing AI algorithms across governorate projects.",
+        modalTitle: "Add New Organization",
+        modalSub: "Enter your entity details and available capacity effortlessly",
+        mLabelName: "Organization / Project Name",
+        mLabelSector: "Operational Sector",
+        mLabelCap: "Daily Capacity (units)",
+        mLabelRating: "Initial Rating",
+        mLabelDesc: "Short Description",
+        mCancel: "Cancel", mSave: "Save & Add",
+        unitDaily: "units/day", unitOMR: "OMR"
+      }
+    };
+
+    let currentLang = localStorage.getItem('appLang') || 'ar';
+    let currentTheme = localStorage.getItem('appTheme') || 'light';
+    let orgs = [];
+    let selectedOrgId = null;
+    let detailChartInstance = null;
+
+    document.addEventListener("DOMContentLoaded", () => {
+      loadOrgs();
+      applyTheme();
+      applyLanguage();
+    });
+
+    function toggleAIChat() {
+      const chatBox = document.getElementById('aiChatBox');
+      chatBox.classList.toggle('hidden');
+    }
+
+    const aiKnowledgeBase = {
+      q1: {
+        ar_q: "كيف أضيف مؤسستي إلى المنصة؟",
+        en_q: "How do I add my organization?",
+        ar_a: "يمكنك إضافة مؤسستك بسهولة عبر النقر على زر '+ إضافة مؤسسة' في الأعلى، ثم كتابة الاسم واختيار القطاع التشغيلي. يمكنك استخدام زر 'توليد بالذكاء الاصطناعي ✨' لصياغة الوصف فورياً.",
+        en_a: "Click '+ Add Entity' at the top, fill in the name and sector. You can use 'Generate with AI ✨' to auto-craft your operational description."
+      },
+      q2: {
+        ar_q: "ما هي المرجعيات الرسمية للمشروع؟",
+        en_q: "What are the official project frameworks?",
+        ar_a: "يعتمد المشروع على محاور التنويع الاقتصادي بـ رؤية عُمان 2040، ومبادرة استدامة من غرفة تجارة وصناعة عُمان، والبرنامج الوطني للاقتصاد الرقمي لتمكين المشاريع محلياً في محافظة شمال الشرقية.",
+        en_a: "The project aligns with Oman Vision 2040, OCCI Sustainability program, and the National Digital Economy Program for regional capacity optimization."
+      },
+      q3: {
+        ar_q: "كيف تحقق المنصة خفض التكاليف التشغيلية (OpEx)؟",
+        en_q: "How does the platform reduce operational costs?",
+        ar_a: "تقوم الخوارزمية بالتنبؤ بالاحتياج المستقبلي لـ 14 يوماً ومطابقة 'السعات الخاملة' (مثل المعدات الشاغرة أو المخازن) بين الشركات، مما يحول الأصول الثابتة غير المستغلة إلى إيرادات دون الحاجة لشراء أصول جديدة.",
+        en_a: "Algorithms forecast 14-day demand and match idle capacity (equipment/storage) across entities, turning unutilized assets into revenue without new CapEx."
+      }
+    };
+
+    function askPresetQuestion(key) {
+      const item = aiKnowledgeBase[key];
+      if (!item) return;
+
+      const userQ = item[currentLang === 'ar' ? 'ar_q' : 'en_q'];
+      const aiA = item[currentLang === 'ar' ? 'ar_a' : 'en_a'];
+
+      appendChatMessage(userQ, 'user');
+      setTimeout(() => appendChatMessage(aiA, 'ai'), 400);
+    }
+
+    function sendAIMessage() {
+      const input = document.getElementById('aiChatInput');
+      const text = input.value.trim();
+      if (!text) return;
+
+      appendChatMessage(text, 'user');
+      input.value = '';
+
+      setTimeout(() => {
+        let response = "";
+        const lower = text.toLowerCase();
+
+        if (lower.includes("رؤية") || lower.includes("غرفة") || lower.includes("مصدر") || lower.includes("vision") || lower.includes("occi")) {
+          response = aiKnowledgeBase.q2[currentLang === 'ar' ? 'ar_a' : 'en_a'];
+        } else if (lower.includes("إضافة") || lower.includes("كيف") || lower.includes("تسجيل") || lower.includes("add")) {
+          response = aiKnowledgeBase.q1[currentLang === 'ar' ? 'ar_a' : 'en_a'];
+        } else if (lower.includes("توفير") || lower.includes("تكلفة") || lower.includes("ذكاء") || lower.includes("opex") || lower.includes("cost")) {
+          response = aiKnowledgeBase.q3[currentLang === 'ar' ? 'ar_a' : 'en_a'];
+        } else {
+          response = currentLang === 'ar'
+            ? "نظام التنبؤ الذكي يحلل بيانات السعة الخاملة والطلب التراكمي لتمكين المؤسسات محلياً. يمكنك استكشاف دليل الخانات أو ضغط أحد الأسئلة المقترحة لأجوبة تفصيلية."
+            : "The AI system analyzes idle capacity and forecast demand to optimize local business resources. Feel free to use the suggested questions above.";
+        }
+
+        appendChatMessage(response, 'ai');
+      }, 500);
+    }
+
+    function appendChatMessage(message, sender) {
+      const container = document.getElementById('aiChatMessages');
+      if (!container) return;
+
+      const div = document.createElement('div');
+      if (sender === 'user') {
+        div.className = "bg-slate-100 dark:bg-slate-800 p-2.5 rounded-xl text-slate-800 dark:text-slate-200 font-medium text-left rtl:text-right";
+      } else {
+        div.className = "bg-sky-50 dark:bg-sky-950/60 p-3 rounded-xl border border-sky-100 dark:border-sky-900/50 text-slate-700 dark:text-slate-300 leading-relaxed";
+      }
+      div.textContent = message;
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function generateAIDesc() {
+      const name = document.getElementById('inputName').value;
+      const sector = document.getElementById('inputSector').value;
+      const descBox = document.getElementById('inputDesc');
+
+      if (!name) {
+        alert(currentLang === 'ar' ? "يرجى كتابة اسم المؤسسة أولاً لتوليد الوصف المناسب." : "Please write the organization name first.");
+        return;
+      }
+
+      descBox.value = currentLang === 'ar'
+        ? `منشأة مسجلة في قطاع (${sectorsMap[sector]?.ar || sector}) توفر سعات تشغيلية وفائض أصول جاهزة للمشاركة والاستغلال الفعال لتخفيض النفقات الثابتة.`
+        : `Registered facility under (${sectorsMap[sector]?.en || sector}) providing idle operational capacity for shared utilization and cost optimization.`;
+    }
+
+    function generateAIAnalysis() {
+      const box = document.getElementById('aiInsightsBox');
+      const content = document.getElementById('aiInsightsContent');
+      const item = orgs.find(o => o.id === selectedOrgId);
+      if (!item) return;
+
+      const name = getOrgName(item);
+      content.textContent = currentLang === 'ar'
+        ? `بناءً على التنبؤات، تمتلك مؤسسة (${name}) سعة خاملة تقدر بـ ${item.idle}%. يوصي الذكاء الاصطناعي بطرح 40% من هذه السعة في سوق التداول المحلي بين الساعة 8 صباحاً و 2 ظهراً لتحقيق توفير إضافي يصل إلى ${Math.round(item.savings * 0.2)} ر.ع شهرياً.`
+        : `Based on forecasting algorithms, (${name}) holds an estimated ${item.idle}% idle capacity. AI recommends releasing 40% of this capacity for regional peer sharing to gain an extra ${Math.round(item.savings * 0.2)} OMR monthly savings.`;
+
+      box.classList.remove('hidden');
+    }
+
+    function handleGlobalClick(event) {
+      const drawer = document.getElementById('sideDrawer');
+      const toggleBtn = document.getElementById('drawerToggleBtn');
+      if (drawer && !drawer.classList.contains('rtl:translate-x-full') && !drawer.classList.contains('ltr:-translate-x-full')) {
+        if (!drawer.contains(event.target) && (!toggleBtn || !toggleBtn.contains(event.target))) {
+          toggleDrawer(false);
+        }
+      }
+    }
+
+    function toggleDrawer(open, event) {
+      if (event) event.stopPropagation();
+      const drawer = document.getElementById('sideDrawer');
+      const overlay = document.getElementById('drawerOverlay');
+      if (!drawer || !overlay) return;
+      
+      const isRtl = document.documentElement.dir === 'rtl';
+
+      const isOpen = !drawer.classList.contains('rtl:translate-x-full') && !drawer.classList.contains('ltr:-translate-x-full');
+      const shouldOpen = open === null || open === undefined ? !isOpen : open;
+
+      if (shouldOpen) {
+        drawer.classList.remove('rtl:translate-x-full', 'ltr:-translate-x-full');
+        overlay.classList.remove('hidden');
+      } else {
+        drawer.classList.add(isRtl ? 'rtl:translate-x-full' : 'ltr:-translate-x-full');
+        overlay.classList.add('hidden');
+      }
+    }
+
+    function loadOrgs() {
+      const stored = localStorage.getItem('nabdOrgs_v2');
+      if (stored) {
+        try { orgs = JSON.parse(stored); } catch(e) { orgs = [...defaultOrganizations]; }
+      } else {
+        orgs = [...defaultOrganizations];
+        saveOrgs();
+      }
+    }
+
+    function saveOrgs() {
+      localStorage.setItem('nabdOrgs_v2', JSON.stringify(orgs));
+      updateBadge();
+    }
+
+    function resetDefaults() {
+      if (confirm(currentLang === 'ar' ? "هل تريد استعادة المؤسسات الأساسية؟" : "Reset to default entities?")) {
+        orgs = [...defaultOrganizations];
+        saveOrgs();
+        renderGrid();
+        showSection('organizations');
+      }
+    }
+
+    function toggleDarkMode() {
+      currentTheme = currentTheme === 'light' ? 'dark' : 'light';
+      localStorage.setItem('appTheme', currentTheme);
+      applyTheme();
+      if (selectedOrgId && !document.getElementById('detailsView').classList.contains('hidden')) {
+        const item = orgs.find(o => o.id === selectedOrgId);
+        if (item) renderDetailChart(item);
+      }
+    }
+
+    function applyTheme() {
+      if (currentTheme === 'dark') {
+        document.documentElement.classList.add('dark');
+        document.getElementById('sunIcon').classList.remove('hidden');
+        document.getElementById('moonIcon').classList.add('hidden');
+      } else {
+        document.documentElement.classList.remove('dark');
+        document.getElementById('sunIcon').classList.add('hidden');
+        document.getElementById('moonIcon').classList.remove('hidden');
+      }
+    }
+
+    function toggleLanguage() {
+      currentLang = currentLang === 'ar' ? 'en' : 'ar';
+      localStorage.setItem('appLang', currentLang);
+      applyLanguage();
+    }
+
+    function applyLanguage() {
+      // Ensure drawer stays correctly hidden during direction switch
+      const drawer = document.getElementById('sideDrawer');
+      const overlay = document.getElementById('drawerOverlay');
+      if (drawer) {
+        drawer.classList.add('rtl:translate-x-full', 'ltr:-translate-x-full');
+      }
+      if (overlay) {
+        overlay.classList.add('hidden');
+      }
+
+      document.documentElement.lang = currentLang;
+      document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+      document.getElementById('langLabel').textContent = currentLang === 'ar' ? 'English' : 'عربي';
+
+      const t = i18n[currentLang];
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (t[key]) el.textContent = t[key];
+      });
+
+      renderGrid();
+      if (selectedOrgId && !document.getElementById('detailsView').classList.contains('hidden')) {
+        const item = orgs.find(o => o.id === selectedOrgId);
+        if (item) openDetails(item.id);
+      }
+    }
+
+    function showSection(section) {
+      document.getElementById('organizationsView').classList.add('hidden');
+      document.getElementById('detailsView').classList.add('hidden');
+      document.getElementById('faqView').classList.add('hidden');
+      document.getElementById('sourcesView').classList.add('hidden');
+
+      if (section === 'organizations') document.getElementById('organizationsView').classList.remove('hidden');
+      if (section === 'details') document.getElementById('detailsView').classList.remove('hidden');
+      if (section === 'faq') document.getElementById('faqView').classList.remove('hidden');
+      if (section === 'sources') document.getElementById('sourcesView').classList.remove('hidden');
+    }
+
+    function openModal() { document.getElementById('addModal').classList.remove('hidden'); }
+    function closeModal() { document.getElementById('addModal').classList.add('hidden'); }
+
+    function getOrgName(item) {
+      if (typeof item.name === 'object') return item.name[currentLang] || item.name.ar;
+      return item.name;
+    }
+
+    function getOrgDesc(item) {
+      if (typeof item.desc === 'object') return item.desc[currentLang] || item.desc.ar;
+      return item.desc;
+    }
+
+    function getOrgSector(item) {
+      if (item.sectorKey && sectorsMap[item.sectorKey]) {
+        return sectorsMap[item.sectorKey][currentLang];
+      }
+      return item.sector || "";
+    }
+
+    function renderGrid() {
+      const sectorFilter = document.getElementById('sectorFilter').value;
+      const gridContainer = document.getElementById('cardsGrid');
+      gridContainer.innerHTML = '';
+
+      const filtered = sectorFilter === 'ALL' ? orgs : orgs.filter(o => o.sectorKey === sectorFilter);
+      const t = i18n[currentLang];
+
+      if (filtered.length === 0) {
+        gridContainer.innerHTML = `<div class="col-span-full py-12 text-center text-slate-400 font-bold">${currentLang === 'ar' ? 'لا توجد مؤسسات مسجلة حالياً.' : 'No entities found.'}</div>`;
+        return;
+      }
+
+      filtered.forEach(item => {
+        const stars = '★'.repeat(item.rating) + '☆'.repeat(5 - item.rating);
+        const card = document.createElement('div');
+        card.className = "bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 card-shadow card-hover transition cursor-pointer flex flex-col justify-between";
+        card.onclick = () => openDetails(item.id);
+        
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="bg-sky-50 dark:bg-sky-950/80 text-sky-700 dark:text-sky-300 text-xs font-bold px-2.5 py-1 rounded-lg border border-sky-100 dark:border-sky-900">${getOrgSector(item)}</span>
+              <span class="text-amber-500 text-sm font-bold tracking-widest">${stars}</span>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white">${getOrgName(item)}</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-2 line-clamp-2">${getOrgDesc(item)}</p>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 grid grid-cols-2 gap-2">
+            <div>
+              <span class="text-[10px] font-bold text-slate-400 block">${t.kpiCap}</span>
+              <span class="font-mono-num text-sm font-extrabold text-slate-800 dark:text-slate-200">${item.capacity} ${t.unitDaily}</span>
+            </div>
+            <div class="text-left rtl:text-left ltr:text-right">
+              <span class="text-[10px] font-bold text-slate-400 block">${t.kpiSavings}</span>
+              <span class="font-mono-num text-sm font-extrabold text-emerald-600 dark:text-emerald-400">${item.savings} ${t.unitOMR}</span>
+            </div>
+          </div>
+        `;
+        gridContainer.appendChild(card);
+      });
+
+      updateBadge();
+    }
+
+    function openDetails(id) {
+      selectedOrgId = id;
+      const item = orgs.find(o => o.id === id);
+      if (!item) return;
+
+      const t = i18n[currentLang];
+      document.getElementById('detName').textContent = getOrgName(item);
+      document.getElementById('detSector').textContent = getOrgSector(item);
+      document.getElementById('detDesc').textContent = getOrgDesc(item);
+      document.getElementById('detCapacity').textContent = `${item.capacity} ${t.unitDaily}`;
+      document.getElementById('detIdle').textContent = `${item.idle}%`;
+      document.getElementById('detSavings').textContent = `${item.savings} ${t.unitOMR}`;
+      document.getElementById('detRatingSelect').value = item.rating;
+
+      showSection('details');
+      renderDetailChart(item);
+    }
+
+    function updateOrgRating(newRating) {
+      const item = orgs.find(o => o.id === selectedOrgId);
+      if (item) {
+        item.rating = parseInt(newRating);
+        saveOrgs();
+        renderGrid();
+      }
+    }
+
+    function handleAddOrg(e) {
+      e.preventDefault();
+      const sectorKey = document.getElementById('inputSector').value;
+      const inputName = document.getElementById('inputName').value;
+      const inputDesc = document.getElementById('inputDesc').value;
+
+      const newOrg = {
+        id: Date.now(),
+        sectorKey: sectorKey,
+        name: { ar: inputName, en: inputName },
+        desc: { 
+          ar: inputDesc || "مؤسسة جديدة مسجلة في المنصة.", 
+          en: inputDesc || "Newly registered entity." 
+        },
+        capacity: parseInt(document.getElementById('inputCapacity').value),
+        idle: Math.floor(Math.random() * 25) + 20,
+        savings: Math.floor(Math.random() * 3000) + 2000,
+        rating: parseInt(document.getElementById('inputRating').value)
+      };
+
+      orgs.unshift(newOrg);
+      saveOrgs();
+      renderGrid();
+      closeModal();
+      document.getElementById('addForm').reset();
+    }
+
+    function deleteCurrentOrg() {
+      const msg = currentLang === 'ar' ? "هل أنت تأكد من رغبتك في حذف هذه المؤسسة؟" : "Are you sure you want to delete this entity?";
+      if (confirm(msg)) {
+        orgs = orgs.filter(o => o.id !== selectedOrgId);
+        saveOrgs();
+        renderGrid();
+        showSection('organizations');
+      }
+    }
+
+    function updateBadge() {
+      const badge = document.getElementById('orgCountBadge');
+      if (badge) badge.textContent = orgs.length;
+    }
+
+    function renderDetailChart(item) {
+      const ctx = document.getElementById('detChart').getContext('2d');
+      if (detailChartInstance) detailChartInstance.destroy();
+
+      const labels = Array.from({length: 14}, (_, i) => currentLang === 'ar' ? `يوم ${i + 1}` : `Day ${i + 1}`);
+      const demandData = labels.map(() => Math.floor(item.capacity * (0.6 + Math.random() * 0.35)));
+      const capacityData = Array(14).fill(item.capacity);
+
+      const isDark = currentTheme === 'dark';
+      const textColor = isDark ? '#94A3B8' : '#475569';
+      const gridColor = isDark ? '#1E293B' : '#E2E8F0';
+
+      detailChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [
+            { label: currentLang === 'ar' ? 'السعة القصوى المتاحة' : 'Available Max Capacity', data: capacityData, borderColor: '#94A3B8', borderDash: [5, 5], fill: false },
+            { label: currentLang === 'ar' ? 'الطلب والمتوقع والتوزيع الذكي' : 'Smart Distribution & Demand Forecast', data: demandData, borderColor: '#0284C7', backgroundColor: isDark ? 'rgba(2, 132, 199, 0.15)' : 'rgba(2, 132, 199, 0.08)', fill: true, tension: 0.3 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { color: textColor } } },
+          scales: {
+            x: { ticks: { color: textColor }, grid: { color: gridColor } },
+            y: { beginAtZero: true, ticks: { color: textColor }, grid: { color: gridColor } }
+          }
+        }
+      });
+    }
+  </script>
+</body>
+</html>
