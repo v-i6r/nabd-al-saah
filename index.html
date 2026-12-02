@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>منصة نبض السعة — Nabd Al-Sa'ah</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Tajawal', sans-serif; background-color: #F8FAFC; color: #0F172A; }
-    .font-mono-num { font-family: 'JetBrains+Mono', monospace; }
+    .font-mono-num { font-family: 'JetBrains Mono', monospace; }
     .card-shadow { box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05); }
     .card-hover:hover { transform: translateY(-3px); box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.08); }
     .drawer-overlay { background: rgba(15, 23, 42, 0.4); backdrop-filter: blur(4px); }
@@ -17,47 +17,52 @@
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-sky-500 selection:text-white">
 
-  <!-- Drawer Navigation Overlay -->
+  <!-- Drawer Overlay -->
   <div id="drawerOverlay" onclick="toggleDrawer(false)" class="fixed inset-0 z-40 drawer-overlay hidden transition-opacity duration-300"></div>
 
   <!-- Top Navigation Bar -->
-  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200">
+  <header class="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-slate-200">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
       
-      <!-- Right Side: Logo & Main Action -->
+      <!-- Right Side (in RTL): Menu Button & Logo -->
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-700 to-sky-500 flex items-center justify-center text-white font-extrabold text-xl shadow-md">
-          ن
-        </div>
-        <div>
-          <h1 class="text-base font-bold text-slate-900 tracking-tight leading-none">منصة نبض السعة</h1>
-          <span class="text-xs text-sky-600 font-medium">إبراء — شمال الشرقية</span>
+        <!-- Menu Button (Right Side for RTL) -->
+        <button onclick="toggleDrawer(true)" class="p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition border border-slate-200" title="القائمة الرئيسية">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+
+        <!-- Brand Logo & Title -->
+        <div class="flex items-center gap-3 border-r border-slate-200 pr-3 rtl:border-r ltr:border-l rtl:pr-3 ltr:pl-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-700 to-sky-500 flex items-center justify-center text-white font-extrabold text-xl shadow-md">
+            ن
+          </div>
+          <div>
+            <h1 class="text-base font-bold text-slate-900 tracking-tight leading-none">منصة نبض السعة</h1>
+            <span class="text-xs text-sky-600 font-medium">إبراء — شمال الشرقية</span>
+          </div>
         </div>
       </div>
 
-      <!-- Left Side: Top Corner Menu Button -->
+      <!-- Left Side (in RTL): Action & Add Button -->
       <div class="flex items-center gap-2">
-        <button onclick="openModal()" class="hidden sm:flex items-center gap-2 bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-bold px-3.5 py-2 rounded-lg border border-sky-200 transition">
+        <button onclick="openModal()" class="flex items-center gap-2 bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-bold px-3.5 py-2 rounded-lg border border-sky-200 transition">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
           إضافة مؤسسة
-        </button>
-        <button onclick="toggleDrawer(true)" class="p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition border border-slate-200" title="القائمة الرئيسية">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
       </div>
     </div>
   </header>
 
-  <!-- Side Drawer Menu -->
-  <aside id="sideDrawer" class="fixed top-0 right-0 z-50 w-80 h-full bg-white shadow-2xl transform translate-x-full transition-transform duration-300 ease-in-out border-l border-slate-200 flex flex-col justify-between">
+  <!-- Side Drawer Menu (Appears under Header from RIGHT in RTL / LEFT in LTR) -->
+  <aside id="sideDrawer" class="fixed top-16 rtl:right-0 ltr:left-0 z-40 w-80 h-[calc(100vh-4rem)] bg-white shadow-2xl transform rtl:translate-x-full ltr:-translate-x-full transition-transform duration-300 ease-in-out border-b rtl:border-l ltr:border-r border-slate-200 flex flex-col justify-between">
     <div class="p-6">
       <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-6">
-        <div class="flex items-center gap-3">
-          <div class="w-8 h-8 rounded-lg bg-sky-700 text-white flex items-center justify-center font-bold">ن</div>
-          <span class="font-bold text-slate-800">القائمة الرئيسية</span>
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-sky-600"></span>
+          <span class="font-bold text-slate-800 text-sm">القائمة الرئيسية والتصفح</span>
         </div>
-        <button onclick="toggleDrawer(false)" class="text-slate-400 hover:text-slate-600">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        <button onclick="toggleDrawer(false)" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
       </div>
 
@@ -65,7 +70,7 @@
         <button onclick="showSection('organizations'); toggleDrawer(false)" class="w-full flex items-center justify-between px-4 py-3 text-sm font-medium rounded-xl text-sky-700 bg-sky-50 transition">
           <span class="flex items-center gap-3">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
-            دليل المؤسسات والمشاريع
+            دليل الخانات والمشاريع
           </span>
           <span id="orgCountBadge" class="font-mono-num text-xs bg-sky-200 text-sky-800 px-2 py-0.5 rounded-full font-bold">0</span>
         </button>
@@ -93,7 +98,7 @@
   <!-- Main Content Container -->
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
 
-    <!-- View 1: Organizations Grid (الخانة الرئيسية) -->
+    <!-- View 1: Organizations Grid -->
     <section id="organizationsView" class="space-y-6">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
@@ -119,11 +124,11 @@
       <div id="cardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
     </section>
 
-    <!-- View 2: Organization Details (الصفحة التفصيلية للخانة) -->
+    <!-- View 2: Organization Details -->
     <section id="detailsView" class="hidden space-y-6">
       <div class="flex items-center justify-between border-b border-slate-200 pb-4">
         <button onclick="showSection('organizations')" class="inline-flex items-center gap-2 text-sm font-bold text-sky-700 hover:text-sky-900 transition">
-          <svg class="w-4 h-4 transform rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+          <svg class="w-4 h-4 transform rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
           العودة إلى دليل الخانات
         </button>
         <button onclick="deleteCurrentOrg()" class="text-xs font-semibold text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 rounded-lg border border-rose-200 transition">
@@ -141,7 +146,6 @@
           <p id="detDesc" class="text-slate-500 text-sm mt-2">...</p>
         </div>
 
-        <!-- Per-Org Rating Setting -->
         <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col items-start gap-1">
           <span class="text-xs font-bold text-slate-500">تقييم الكفاءة والالتزام</span>
           <div class="flex items-center gap-2 mt-1">
@@ -181,7 +185,7 @@
       </div>
     </section>
 
-    <!-- View 3: FAQ & Frameworks (صفحة الأسئلة الشائعة والمصادر الرسمية) -->
+    <!-- View 3: FAQ & Frameworks -->
     <section id="faqView" class="hidden space-y-6">
       <div class="border-b border-slate-200 pb-4">
         <h2 class="text-2xl font-bold text-slate-900">الأسئلة الشائعة والمراجع الوطنية الرسمية</h2>
@@ -199,251 +203,4 @@
         <div class="bg-white rounded-2xl p-6 border border-slate-200 card-shadow">
           <h3 class="font-bold text-slate-900 text-lg mb-2">ما هو دور غرفة تجارة وصناعة عُمان ومبادرات استدامة؟</h3>
           <p class="text-sm text-slate-600 leading-relaxed">
-            توفر المنصة بيئة تكاملية للمؤسسات الصغيرة والمتوسطة المعتمدة لدى الغرفة لتشارك المعدات، مساحات التخزين، والطاقات التشغيلية خلال فترات الركود أو الذروة، مما يقلل المخاطر المالية على الشركات الناشئة بمحافظة شمال الشرقية.
-          </p>
-        </div>
-
-        <div class="bg-white rounded-2xl p-6 border border-slate-200 card-shadow">
-          <h3 class="font-bold text-slate-900 text-lg mb-2">ما هي القابلية للتطبيق في مركز المستقبل للذكاء الاصطناعي (إبراء)؟</h3>
-          <p class="text-sm text-slate-600 leading-relaxed">
-            تم بناء الخوارزمية لتكون خفيفة وقابلة للتكامل الفوري عبر واجهات برمجية (APIs) بسيطة، مما يسمح بحضانتها واختبارها ميدانياً على مشاريع قطاعية في ولايات المحافظة بسهولة.
-          </p>
-        </div>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- Modal: Add New Organization -->
-  <div id="addModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm hidden">
-    <div class="bg-white rounded-2xl p-6 w-full max-w-md border border-slate-200 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h3 class="font-bold text-slate-900">إضافة خانة مؤسسة جديدة</h3>
-        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600">✕</button>
-      </div>
-
-      <form id="addForm" onsubmit="handleAddOrg(event)" class="space-y-3">
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">اسم المؤسسة / المشروع</label>
-          <input type="text" id="inputName" required placeholder="مثال: ورشة الشرقية الحديثة" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none">
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">القطاع</label>
-          <select id="inputSector" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none">
-            <option value="معدات ومقاولات">معدات ومقاولات</option>
-            <option value="مخازن ولوجستيات">مخازن ولوجستيات</option>
-            <option value="ورش وتصنيع">ورش وتصنيع</option>
-            <option value="خدمات ومكاتب">خدمات ومكاتب</option>
-          </select>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">السعة التشغيلية (يومياً)</label>
-            <input type="number" id="inputCapacity" required min="10" max="1000" value="120" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm font-mono-num focus:ring-2 focus:ring-sky-500 focus:outline-none">
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">التقييم الأولي</label>
-            <select id="inputRating" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-amber-600 focus:outline-none">
-              <option value="5">★★★★★ (5)</option>
-              <option value="4">★★★★☆ (4)</option>
-              <option value="3">★★★☆☆ (3)</option>
-            </select>
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">وصف مختصر</label>
-          <textarea id="inputDesc" rows="2" placeholder="تفاصيل الموارد المتاحة والسعة الخاملة..." class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none"></textarea>
-        </div>
-
-        <div class="pt-2 flex justify-end gap-2">
-          <button type="button" onclick="closeModal()" class="px-4 py-2 text-sm font-bold text-slate-500 hover:bg-slate-100 rounded-xl">إلغاء</button>
-          <button type="submit" class="px-5 py-2 text-sm font-bold bg-sky-600 hover:bg-sky-700 text-white rounded-xl shadow-sm">حفظ الخانة</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <script>
-    // Global State
-    let initialOrgs = [
-      { id: 1, name: "شركة النفع للمعدات الثقيلة", sector: "معدات ومقاولات", capacity: 250, idle: 35, savings: 4800, rating: 5, desc: "تأجير شافطات وحفارات حديثة مع طاقة خاملة يسهل مشاركتها." },
-      { id: 2, name: "مخازن إبراء اللوجستية", sector: "مخازن ولوجستيات", capacity: 500, idle: 42, savings: 7200, rating: 4, desc: "مساحات تخزين مبردة وعادية مغلقة قابلة للاستغلال المؤقت." },
-      { id: 3, name: "مركز التصنيع والابتكار", sector: "ورش وتصنيع", capacity: 180, idle: 28, savings: 3100, rating: 5, desc: "معدات قص وتقطيع ومخارط CNC ذات سعة تشغيل متبقية." }
-    ];
-
-    let orgs = [...initialOrgs];
-    let selectedOrgId = null;
-    let detailChartInstance = null;
-
-    // App Initialization
-    document.addEventListener("DOMContentLoaded", () => {
-      renderGrid();
-      updateBadge();
-    });
-
-    // Drawer Controls
-    function toggleDrawer(open) {
-      const drawer = document.getElementById('sideDrawer');
-      const overlay = document.getElementById('drawerOverlay');
-      if (open) {
-        drawer.classList.remove('translate-x-full');
-        overlay.classList.remove('hidden');
-      } else {
-        drawer.classList.add('translate-x-full');
-        overlay.classList.add('hidden');
-      }
-    }
-
-    // View Switching
-    function showSection(section) {
-      document.getElementById('organizationsView').classList.add('hidden');
-      document.getElementById('detailsView').classList.add('hidden');
-      document.getElementById('faqView').classList.add('hidden');
-
-      if (section === 'organizations') document.getElementById('organizationsView').classList.remove('hidden');
-      if (section === 'details') document.getElementById('detailsView').classList.remove('hidden');
-      if (section === 'faq') document.getElementById('faqView').classList.remove('hidden');
-    }
-
-    // Modal Controls
-    function openModal() { document.getElementById('addModal').classList.remove('hidden'); }
-    function closeModal() { document.getElementById('addModal').classList.add('hidden'); }
-
-    // Render Grid Cards
-    function renderGrid() {
-      const sectorFilter = document.getElementById('sectorFilter').value;
-      const gridContainer = document.getElementById('cardsGrid');
-      gridContainer.innerHTML = '';
-
-      const filtered = sectorFilter === 'ALL' ? orgs : orgs.filter(o => o.sector === sectorFilter);
-
-      if (filtered.length === 0) {
-        gridContainer.innerHTML = `<div class="col-span-full py-12 text-center text-slate-400 font-bold">لا توجد مشاريع في هذا القطاع.</div>`;
-        return;
-      }
-
-      filtered.forEach(item => {
-        const stars = '★'.repeat(item.rating) + '☆'.repeat(5 - item.rating);
-        const card = document.createElement('div');
-        card.className = "bg-white rounded-2xl p-6 border border-slate-200 card-shadow card-hover transition cursor-pointer flex flex-col justify-between";
-        card.onclick = () => openDetails(item.id);
-        
-        card.innerHTML = `
-          <div>
-            <div class="flex items-center justify-between gap-2 mb-3">
-              <span class="bg-sky-50 text-sky-700 text-xs font-bold px-2.5 py-1 rounded-lg border border-sky-100">${item.sector}</span>
-              <span class="text-amber-500 text-sm font-bold tracking-widest">${stars}</span>
-            </div>
-            <h3 class="text-lg font-bold text-slate-900">${item.name}</h3>
-            <p class="text-xs text-slate-500 mt-2 line-clamp-2">${item.desc}</p>
-          </div>
-
-          <div class="mt-6 pt-4 border-t border-slate-100 grid grid-cols-2 gap-2">
-            <div>
-              <span class="text-[10px] font-bold text-slate-400 block">السعة اليومية</span>
-              <span class="font-mono-num text-sm font-extrabold text-slate-800">${item.capacity} وحدة</span>
-            </div>
-            <div class="text-left">
-              <span class="text-[10px] font-bold text-slate-400 block">الوفر التقديري</span>
-              <span class="font-mono-num text-sm font-extrabold text-emerald-600">${item.savings} ر.ع</span>
-            </div>
-          </div>
-        `;
-        gridContainer.appendChild(card);
-      });
-    }
-
-    // Open Org Details Page
-    function openDetails(id) {
-      selectedOrgId = id;
-      const item = orgs.find(o => o.id === id);
-      if (!item) return;
-
-      document.getElementById('detName').textContent = item.name;
-      document.getElementById('detSector').textContent = item.sector;
-      document.getElementById('detDesc').textContent = item.desc;
-      document.getElementById('detCapacity').textContent = `${item.capacity} وحدة/يوم`;
-      document.getElementById('detIdle').textContent = `${item.idle}%`;
-      document.getElementById('detSavings').textContent = `${item.savings} ر.ع`;
-      document.getElementById('detRatingSelect').value = item.rating;
-
-      showSection('details');
-      renderDetailChart(item);
-    }
-
-    // Update Rating Per Org
-    function updateOrgRating(newRating) {
-      const item = orgs.find(o => o.id === selectedOrgId);
-      if (item) {
-        item.rating = parseInt(newRating);
-        renderGrid();
-      }
-    }
-
-    // Add Org Form Handle
-    function handleAddOrg(e) {
-      e.preventDefault();
-      const newOrg = {
-        id: Date.now(),
-        name: document.getElementById('inputName').value,
-        sector: document.getElementById('inputSector').value,
-        capacity: parseInt(document.getElementById('inputCapacity').value),
-        idle: Math.floor(Math.random() * 25) + 20,
-        savings: Math.floor(Math.random() * 3000) + 2000,
-        rating: parseInt(document.getElementById('inputRating').value),
-        desc: document.getElementById('inputDesc').value || "مؤسسة محلية جديدة مسجلة في نظام خفض التكاليف."
-      };
-
-      orgs.unshift(newOrg);
-      renderGrid();
-      updateBadge();
-      closeModal();
-      document.getElementById('addForm').reset();
-    }
-
-    // Delete Current Org
-    function deleteCurrentOrg() {
-      if (confirm("هل أنت تأكد من رغبتك في حذف هذه الخانة؟")) {
-        orgs = orgs.filter(o => o.id !== selectedOrgId);
-        renderGrid();
-        updateBadge();
-        showSection('organizations');
-      }
-    }
-
-    function updateBadge() {
-      document.getElementById('orgCountBadge').textContent = orgs.length;
-    }
-
-    // Render Chart for Org Details
-    function renderDetailChart(item) {
-      const ctx = document.getElementById('detChart').getContext('2d');
-      if (detailChartInstance) detailChartInstance.destroy();
-
-      const labels = Array.from({length: 14}, (_, i) => `يوم ${i + 1}`);
-      const demandData = labels.map(() => Math.floor(item.capacity * (0.6 + Math.random() * 0.35)));
-      const capacityData = Array(14).fill(item.capacity);
-
-      detailChartInstance = new Chart(ctx, {
-        type: 'line',
-        data: {
-          labels: labels,
-          datasets: [
-            { label: 'السعة القصوى المتاحة', data: capacityData, borderColor: '#94A3B8', borderDash: [5, 5], fill: false },
-            { label: 'الطلب والمتوقع والتوزيع الذكي', data: demandData, borderColor: '#0284C7', backgroundColor: 'rgba(2, 132, 199, 0.08)', fill: true, tension: 0.3 }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { position: 'bottom' } },
-          scales: { y: { beginAtZero: true } }
-        }
-      });
-    }
-  </script>
-</body>
-</html>
+            تو
